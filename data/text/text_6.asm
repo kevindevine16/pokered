@@ -63,6 +63,13 @@ _SurfingGotOnText::
 	text "!"
 	prompt
 
+_SurfingGotOnSurfboardText::
+	text "<PLAYER> got on"
+	line "the @"
+	text_ram wNameBuffer
+	text "!"
+	prompt
+
 _SurfingNoPlaceToGetOffText::
 	text "There's no place"
 	line "to get off!"

@@ -58,6 +58,14 @@ UpdatePlayerSprite:
 	bit BIT_FONT_LOADED, a
 	jr nz, .notMoving
 .moving
+; gliding on the SURFBOARD: hold the standing frame
+	ld a, [wWalkBikeSurfState]
+	cp 2 ; surfing?
+	jr nz, .animate
+	ld a, [wStatusFlags1]
+	bit BIT_SURFBOARD_SURFING, a
+	jr nz, .notMoving
+.animate
 	ld a, [wMovementFlags]
 	bit BIT_SPINNING, a
 	jr nz, .skipSpriteAnim

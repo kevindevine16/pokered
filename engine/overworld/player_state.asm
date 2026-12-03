@@ -76,6 +76,8 @@ CheckForceBikeOrSurf::
 	inc hl
 	jr .loop
 .forceSurfing
+	ld hl, wStatusFlags1
+	res BIT_SURFBOARD_SURFING, [hl] ; forced surfing always uses the Seel
 	ld a, $2
 	ld [wWalkBikeSurfState], a
 	ld [wWalkBikeSurfStateCopy], a

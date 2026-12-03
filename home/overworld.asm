@@ -1975,6 +1975,10 @@ LoadWalkingPlayerSpriteGraphics::
 	jr LoadPlayerSpriteGraphicsCommon
 
 LoadSurfingPlayerSpriteGraphics::
+; the SURFBOARD uses the walking sprite (its legs are frozen in UpdatePlayerSprite)
+	ld a, [wStatusFlags1]
+	bit BIT_SURFBOARD_SURFING, a
+	jr nz, LoadWalkingPlayerSpriteGraphics
 	ld de, SeelSprite
 	ld hl, vNPCSprites
 	jr LoadPlayerSpriteGraphicsCommon

@@ -679,12 +679,25 @@ ItemUseSurfboard:
 	jp c, SurfingAttemptFailed
 ; surfing
 	call .makePlayerMoveForward
+; remember whether the SURFBOARD was used from the bag (not the Surf field move)
+	ld hl, wStatusFlags1
+	res BIT_SURFBOARD_SURFING, [hl]
+	ld a, [wPseudoItemID]
+	and a ; was the SURFBOARD used from the bag?
+	jr nz, .gotSurfMethod
+	set BIT_SURFBOARD_SURFING, [hl]
+.gotSurfMethod
 	ld hl, wStatusFlags5
 	set BIT_SCRIPTED_MOVEMENT_STATE, [hl]
 	ld a, 2
 	ld [wWalkBikeSurfState], a ; change player state to surfing
 	call PlayDefaultMusic ; play surfing music
 	ld hl, SurfingGotOnText
+	ld a, [wStatusFlags1]
+	bit BIT_SURFBOARD_SURFING, a
+	jr z, .printGotOnText
+	ld hl, SurfingGotOnSurfboardText
+.printGotOnText
 	jp PrintText
 .tryToStopSurfing
 	xor a
@@ -721,6 +734,8 @@ ItemUseSurfboard:
 	ld [wWalkBikeSurfState], a ; change player state to walking
 	dec a
 	ld [wJoyIgnore], a
+	ld hl, wStatusFlags1
+	res BIT_SURFBOARD_SURFING, [hl]
 	call PlayDefaultMusic ; play walking music
 	jp LoadWalkingPlayerSpriteGraphics
 ; uses a simulated button press to make the player move forward
@@ -747,6 +762,10 @@ ItemUseSurfboard:
 
 SurfingGotOnText:
 	text_far _SurfingGotOnText
+	text_end
+
+SurfingGotOnSurfboardText:
+	text_far _SurfingGotOnSurfboardText
 	text_end
 
 SurfingNoPlaceToGetOffText:
