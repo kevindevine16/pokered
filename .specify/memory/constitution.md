@@ -1,5 +1,47 @@
 # pokered Mod Fork Constitution
 
+## Project Aims
+
+This repository is a ROM hack of Pokémon Red/Blue, built on the pret/pokered
+disassembly. Its aim is an improved version of the original game: the same adventure,
+with its known flaws fixed and its systems rebalanced and extended. The main
+inspiration is *Pokémon Yellow Legacy* by SmithPlays and collaborators; this project
+MAY take ideas from it and from similar hacks over time.
+
+### Aim areas
+
+1. **Bug fixes**: remove known bugs and glitches from the original game.
+2. **Move and type balance**: rebalance moves, the type chart, and related mechanics.
+3. **New trainer battles**: add trainers and rematches, and revise existing teams.
+4. **New features and items**: add new mechanics, quality-of-life features, and items.
+5. **Platform expansion**: treat the game as a Game Boy Color-class title, so that it
+   is not bound by the original cartridge's ROM, RAM, or save limits (see Principle IV).
+6. **Colour**: over time, bring in fuller GBC colour, with palettes and techniques
+   drawn from the pret pokegold and pokecrystal disassemblies (cloned locally
+   alongside pokeyellow next to this repository).
+
+### Spec-driven development
+
+This project is also an exercise in spec-driven development with Spec Kit. The
+process is a deliverable in its own right, not overhead:
+
+- Features MUST go through the Spec Kit workflow (`/speckit-specify` → `/speckit-plan`
+  → `/speckit-tasks` → `/speckit-implement`) unless they are trivial edits under
+  Principle II.
+- `specs/` artifacts MUST be kept in the repository as the record of each feature's
+  intent, design, and verification.
+
+### Decision guidance
+
+When choices compete, these aims guide the decision:
+
+- Each spec SHOULD state which aim area(s) it serves. Work outside the listed areas
+  is allowed, but its spec MUST say why it belongs in the project.
+- Being free of the original hardware limits is a resource to plan with, not a reason
+  to drop discipline. Platform changes follow Principle IV.
+- Matching vanilla behaviour, or staying easy to merge with upstream, is a preference.
+  It MUST NOT block an aim, but the cost of diverging MUST be recorded in the plan.
+
 ## Core Principles
 
 ### I. Always Buildable
@@ -18,7 +60,7 @@ testing and makes bisecting regressions impossible.
 
 ### II. Deliberate, Traceable Divergence
 
-This repository is a personal modification of the pret/pokered disassembly.
+This repository is a ROM hack built on the pret/pokered disassembly.
 Byte-identical output (`make compare` / `roms.sha1`) is NOT required, but every
 behavioral or content deviation from vanilla MUST be intentional and traceable.
 
@@ -27,11 +69,16 @@ behavioral or content deviation from vanilla MUST be intentional and traceable.
   more than a single trivial edit.
 - Non-functional changes (renames, labeling, comments, refactors) SHOULD remain
   byte-neutral and MUST be kept in commits separate from behavioral changes.
-- Diffs against upstream SHOULD be minimal and localized so that upstream pret
-  changes can still be merged with low conflict.
+- Diffs against upstream SHOULD be localized where practical, so that upstream pret
+  fixes can still be merged. Larger structural divergence is acceptable when a
+  Project Aim requires it, and the plan MUST note it.
+- Code or data ported from another disassembly (e.g. pokegold, pokecrystal,
+  pokeyellow) MUST name its source file(s) in the commit message or the plan.
+  Ideas taken from other hacks MUST be credited in the spec. Code or assets from
+  other hacks MUST NOT be copied unless their authors permit it.
 
-Rationale: without byte-identity as a safety net, the commit history is the only
-record of what differs from the original game.
+Rationale: without byte-identity as a safety net, the commit history and specs are
+the only record of what differs from the original game and where it came from.
 
 ### III. Disassembly Conventions First
 
@@ -45,25 +92,33 @@ New and modified code MUST follow the existing pret conventions of this codebase
   labels, comments for non-obvious behavior).
 - Comments that annotate a vanilla value (e.g. `; SURFBOARD`) MUST stay accurate
   after a change; update or remove stale comments in the same edit.
+- Code ported from pokegold/pokecrystal/pokeyellow MUST be adapted to this
+  codebase's names and layout rather than pasted with foreign conventions intact.
 
 Rationale: consistency keeps the code navigable and keeps upstream merges and
 community tutorials applicable.
 
-### IV. Hardware & Memory Discipline
+### IV. Platform & Memory Discipline
 
-Changes MUST respect Game Boy hardware limits and the established memory layout.
+The target platform is a Game Boy Color-class cartridge, not the limits of the
+original Red/Blue cartridge. The project MAY expand ROM size, add SRAM banks, change
+the cartridge header or MBC, and use CGB features (WRAM banks, VRAM bank 1, colour
+palettes, double-speed mode). That freedom comes with these rules:
 
+- Changes to the platform (ROM or SRAM size, MBC type, cartridge header, CGB-only
+  mode, dropping DMG/SGB compatibility) MUST be made through their own spec, which
+  records what the change gains and costs.
 - ROM bank capacity MUST be checked via the generated `.map` file when adding
-  code or data; overflow MUST be solved by relocating content, not by
-  removing unrelated functionality.
+  code or data. Overflow MUST be solved by relocating content or adding banks, not
+  by removing unrelated functionality.
 - New WRAM/HRAM/SRAM variables MUST be declared in `ram/` with labels; unused
   space MUST NOT be assumed free without verification.
 - Any change to save-data layout (SRAM) MUST be called out in the commit message
   as save-incompatible.
 - `layout.link` changes MUST be justified in the commit message.
 
-Rationale: the hardware gives no runtime errors for overflow or memory
-collisions; bugs surface as silent corruption far from their cause.
+Rationale: more memory is still finite, and the hardware gives no runtime errors for
+overflow or memory collisions; bugs surface as silent corruption far from their cause.
 
 ### V. Version Parity & Debug Isolation
 
@@ -83,12 +138,15 @@ silently leak between them.
   by `rgbdscheck.asm` and pinned in CI, plus the C helpers in `tools/`.
 - Build entry point is the `Makefile`; new build steps MUST be added there rather
   than in ad-hoc scripts.
+- Cartridge type, ROM/RAM size, and CGB flags are set by `RGBFIXFLAGS` in the
+  `Makefile` (currently `MBC3+RAM+BATTERY`). Changes to them fall under Principle IV.
 - Build outputs (`*.gbc`, `*.o`, `*.sym`, `*.map`, `*.sav`, `*.patch`) MUST NOT be
   committed.
 - Built ROMs, original ROM dumps, and other copyrighted binaries MUST NOT be
   committed to or distributed from this repository.
-- Graphics MUST be committed as source PNGs processed by the build, not as
-  pre-converted binaries, unless the upstream project already does so.
+- Graphics and palettes MUST be committed as source files (PNGs, palette `.pal` or
+  `.asm` data) processed by the build, not as pre-converted binaries, unless the
+  upstream project already does so.
 
 ## Development Workflow & Quality Gates
 
@@ -98,17 +156,20 @@ silently leak between them.
   1. Clean build of all targets (`make clean && make`, plus `make blue_debug` when
      debug content is touched).
   2. In-emulator verification of the affected feature (start a game or load a
-     save and exercise the changed behavior).
+     save and exercise the changed behavior). Once CGB features are in use, test
+     in an emulator running in GBC mode.
   3. For changes claimed to be byte-neutral: the ROM hashes before and after the
      change MUST match.
 - Spec Kit artifacts (`spec.md`, `plan.md`, `tasks.md`) for a feature MUST reference
-  the principles they touch; plans MUST note any bank, RAM, or save-format impact.
+  the principles they touch and the Project Aim(s) they serve; plans MUST note any
+  bank, RAM, save-format, or platform impact.
 
 ## Governance
 
 This constitution supersedes informal practice for this repository. All reviews,
-plans, and specs MUST check compliance with the Core Principles; any deviation
-MUST be justified in writing in the relevant plan or commit message.
+plans, and specs MUST check compliance with the Core Principles and alignment with
+the Project Aims; any deviation MUST be justified in writing in the relevant plan or
+commit message.
 
 - Amendments are made by editing this file via `/speckit-constitution`, with the
   change described in the commit message.
@@ -118,4 +179,4 @@ MUST be justified in writing in the relevant plan or commit message.
 - Compliance is reviewed at each `/speckit-plan` (Constitution Check) and before
   merging any feature branch.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-03
+**Version**: 1.1.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-04
